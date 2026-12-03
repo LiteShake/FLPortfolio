@@ -4,7 +4,7 @@ import { TRACKS, getAudioUrl, getCoverUrl } from '../data/playlist';
 const MusicContext = createContext(null);
 
 // 10% real audio gain is treated as 100% user volume
-const MAX_REAL_VOLUME = 0.1;
+const MAX_REAL_VOLUME = 0.2;
 
 function pickRandomIndex(excludeIndex) {
   if (TRACKS.length <= 1) return 0;
