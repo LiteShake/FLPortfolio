@@ -6,10 +6,10 @@ import RoundButton from '../components/RoundButton';
 import ColorPicker from '../components/ColorPicker';
 import ImageViewer from '../components/ImageViewer';
 
-const GAP = 16;
-const GAP_COMPACT = 8;
-const ROWS = 6; // desktop gallery is exactly 6 unit tiles tall
-const COMPACT_BELOW = 560; // px of viewport height: phones in landscape use the compact layout
+const GAP = 10; // Authentic Windows 8 tight 10px tile gutter
+const GAP_COMPACT = 6;
+const ROWS = 6;
+const COMPACT_BELOW = 560;
 
 export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) {
   const [viewport, setViewport] = useState({ width: 1280, height: 800, mainW: 1100, mainH: 720 });
@@ -24,15 +24,13 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
 
   const compact = viewport.height < COMPACT_BELOW;
   const gap = compact ? GAP_COMPACT : GAP;
-  const padY = compact ? 16 : 36;
+  const padY = compact ? 14 : 32;
   const padX = compact ? 20 : 32;
 
-  // Derive unit size from the actual measured <main> container height (desktop) or width (mobile)
   const unitSize = isDesktop
     ? Math.max(12, (viewport.mainH - padY * 2 - gap * (ROWS - 1)) / ROWS)
     : Math.max(24, (viewport.mainW - padX * 2 - gap * 5) / 6);
 
-  // Desktop: ROWS fixed rows, tiles flow right. Mobile: 6 fixed cols, tiles flow down.
   const { pos, cols, rows } = pack(TILES, isDesktop ? ROWS : 6, isDesktop);
 
   useEffect(() => {
@@ -54,7 +52,6 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
     };
   }, []);
 
-  // Smooth horizontal scroll on desktop — lerp-based easing
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -101,12 +98,12 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
   const gridWidth = Math.max(0, cols * unitSize + (cols - 1) * gap);
   const gridHeight = Math.max(0, rows * unitSize + (rows - 1) * gap);
 
-  // Subtle accent-tinted ring so white RoundButtons pop cleanly on the white desktop rail
+  // Desktop white rail: solid accent circle with crisp white symbol
   const railBtnStyle = isDesktop
     ? {
         backgroundColor: bgColor,
         color: '#ffffff',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+        boxShadow: 'none',
       }
     : undefined;
 
@@ -120,25 +117,25 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
         .hide-scrollbar::-webkit-scrollbar {
           display: none;
         }
+        @keyframes metroPanIn {
+          from { opacity: 0; transform: translateX(36px); }
+          to   { opacity: 1; transform: translateX(0); }
+        }
+        .metro-grid-enter {
+          animation: metroPanIn 420ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
       `}</style>
 
       {/* Gallery Canvas */}
       <main ref={mainRef} className="flex-1 min-w-0 min-h-0 relative overflow-hidden order-2 md:order-1">
-        {/* Subtle edge vignettes on desktop */}
-        <div
-          className={`hidden md:block absolute inset-y-0 left-0 ${compact ? 'w-8' : 'w-16'} bg-gradient-to-r from-black/15 to-transparent z-20 pointer-events-none`}
-        />
-        <div
-          className={`hidden md:block absolute inset-y-0 right-0 ${compact ? 'w-8' : 'w-16'} bg-gradient-to-l from-black/15 to-transparent z-20 pointer-events-none`}
-        />
-
         <div
           ref={scrollRef}
           className={`hide-scrollbar h-full w-full overflow-y-auto md:overflow-x-auto md:overflow-y-hidden flex ${
-            compact ? 'px-5 py-4 md:px-8' : 'px-8 py-6 md:px-12 md:py-9'
+            compact ? 'px-5 py-3.5 md:px-10' : 'px-8 py-6 md:px-14 md:py-8'
           }`}
         >
-          <div className="relative shrink-0 my-auto" style={{ width: gridWidth, height: gridHeight }}>
+          {/* Metro Group Block (Start-screen style cluster with optional group label) */}
+          <div className="metro-grid-enter relative shrink-0 my-auto" style={{ width: gridWidth, height: gridHeight }}>
             {TILES.map((tile, i) => {
               const p = pos[i];
               if (!p) return null;
@@ -172,10 +169,9 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
       <aside
         className={`order-1 md:order-2 shrink-0 z-30 flex items-center justify-between
           px-6 py-3
-          md:flex-col md:justify-between md:bg-white md:shadow-[-8px_0_24px_rgba(0,0,0,0.18)]
+          md:flex-col md:justify-between md:bg-white
           ${compact ? 'md:w-16 md:py-4 md:px-0' : 'md:w-24 lg:w-28 md:py-8 md:px-0'}`}
       >
-        {/* Top group (Desktop): Back button + Vertical "Gallery" title */}
         <div className="flex items-center gap-4 md:flex-col md:gap-6">
           <RoundButton
             onClick={onBack}
@@ -189,8 +185,8 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
 
           <h1
             className={`font-signpainter tracking-wider leading-none select-none transition-colors duration-300
-              text-4xl text-white drop-shadow-md
-              md:drop-shadow-none ${compact ? 'md:text-4xl' : 'md:text-6xl'}`}
+              text-4xl text-white
+              ${compact ? 'md:text-4xl' : 'md:text-6xl'}`}
             style={
               isDesktop
                 ? {
@@ -204,7 +200,6 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
           </h1>
         </div>
 
-        {/* Bottom group: Color Picker + Next Section */}
         <div className={`flex items-center md:flex-col ${compact ? 'gap-2.5' : 'gap-3 md:gap-4'}`}>
           <RoundButton
             onClick={() => setIsPickerOpen(true)}

@@ -12,15 +12,14 @@
   --color-metro-pink: #d33582;
 
   /* Fonts */
-  --font-script: "Segoe Script", "Signpainter", Roboto;
-  --font-print: "Segoe Print", Roboto;
-  --font-signpainter: "Signpainter", Roboto;
+  --font-script: "Segoe Script", "Signpainter", "Roboto", sans-serif;
+  --font-print: "Segoe Print", "Roboto", sans-serif;
+  --font-signpainter: "Signpainter", "Roboto", sans-serif;
 }
 
 @layer base {
   html {
-    /* Default to the chaotic Windows fonts */
-    font-family: "Segoe Print", "Signpainter", Roboto;
+    font-family: "Segoe Print", "Signpainter", "Roboto", sans-serif;
     background-color: var(--color-metro-bg);
   }
   
