@@ -10,7 +10,6 @@ import {
   Speaker224Filled,
   SpeakerMute24Filled,
   TextBulletListLtr24Regular,
-  MusicNote224Filled,
   ArrowShuffle24Regular,
   ArrowRepeatAll24Regular,
 } from '@fluentui/react-icons';
@@ -195,13 +194,12 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
     }
   };
 
-  const railBtnStyle = isDesktop
-    ? {
-        backgroundColor: bgColor,
-        color: '#ffffff',
-        boxShadow: 'none',
-      }
-    : undefined;
+  // Solid accent circle with crisp white symbol
+  const railBtnStyle = {
+    backgroundColor: bgColor,
+    color: '#ffffff',
+    boxShadow: 'none',
+  };
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden text-white relative">
@@ -271,7 +269,7 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
           )}
           <div aria-hidden="true" className="absolute inset-0 bg-black/20 pointer-events-none" />
 
-          <span className="hidden md:block absolute top-6 left-8 z-10 font-bold text-2xl text-white/90 drop-shadow select-none">
+          <span className="hidden md:block absolute top-6 left-8 z-10 font-print text-2xl text-white/90 drop-shadow select-none">
             {currentTrack.artist}
           </span>
 
@@ -290,15 +288,13 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                 ) : (
-                  <>
-                    <div
-                      aria-hidden="true"
-                      className="w-full h-full flex items-center justify-center text-white font-sans font-bold text-4xl md:text-5xl tracking-widest select-none transition-colors duration-300"
-                      style={{ backgroundColor: bgColor }}
-                    >
-                      ID
-                    </div>
-                  </>
+                  <div
+                    aria-hidden="true"
+                    className="w-full h-full flex items-center justify-center text-white font-sans font-bold text-4xl md:text-5xl tracking-widest select-none transition-colors duration-300"
+                    style={{ backgroundColor: bgColor }}
+                  >
+                    ID
+                  </div>
                 )}
 
                 <span
@@ -325,15 +321,15 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
                 })}
               </div>
 
-              <h2 className="mt-4 font-bold text-3xl sm:text-4xl md:text-5xl text-white drop-shadow-md truncate max-w-full">
+              <h2 className="mt-4 font-print text-3xl sm:text-4xl md:text-5xl text-white drop-shadow-md truncate max-w-full">
                 {currentTrack.title}
               </h2>
             </div>
           </div>
         </main>
 
-        {/* White Right Sidebar Rail (Desktop) / Top Bar (Mobile) */}
-        <aside className="order-1 md:order-2 shrink-0 z-30 flex items-center justify-between px-6 py-3 md:flex-col md:justify-between md:bg-white md:w-24 lg:w-28 md:py-5 md:px-0 overflow-visible">
+        {/* White Top Titlebar (Mobile) / White Right Sidebar Rail (Desktop) */}
+        <aside className="order-1 md:order-2 shrink-0 z-30 flex items-center justify-between bg-white px-6 py-3 md:flex-col md:justify-between md:w-24 lg:w-28 md:py-5 md:px-0 overflow-visible">
           <div className="flex items-center gap-4 md:flex-col md:gap-3">
             <RoundButton
               onClick={onBack}
@@ -346,9 +342,9 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
             </RoundButton>
 
             <h1
-              className="font-signpainter tracking-wider leading-none select-none text-3xl md:text-5xl text-white transition-colors duration-300"
+              className="font-signpainter tracking-wider leading-none select-none text-3xl md:text-5xl transition-colors duration-300"
               style={{
-                color: isDesktop ? bgColor : '#ffffff',
+                color: bgColor,
                 writingMode: isDesktop ? 'vertical-rl' : undefined,
               }}
             >
@@ -368,7 +364,7 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
             <div className="relative flex items-center">
               <span
                 aria-hidden="true"
-                className="hidden md:block absolute right-full mr-4 font-bold text-sm tracking-wider uppercase text-white/90 drop-shadow select-none pointer-events-none whitespace-nowrap"
+                className="hidden md:block absolute right-full mr-4 font-print text-sm tracking-wider uppercase text-white/90 drop-shadow select-none pointer-events-none whitespace-nowrap"
               >
                 PLAYLIST --&gt;
               </span>
@@ -406,9 +402,33 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
         </aside>
       </div>
 
-      {/* Bottom White Transport Bar */}
-      <footer className="h-20 md:h-24 w-full bg-white text-[#262626] px-5 md:px-10 flex items-center gap-4 md:gap-7 z-30 shrink-0 border-t border-black/10">
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+      {/* Bottom White Transport Bar: Stacked 2-row on Mobile, Single-row on Desktop */}
+      <footer className="w-full bg-white text-[#262626] z-30 shrink-0 border-t border-black/10 flex flex-col md:flex-row md:items-center md:h-24 md:px-10 md:gap-7">
+        {/* Progress Bar Row (Top on Mobile, Right/Main on Desktop) */}
+        <div className="order-1 md:order-2 flex-1 min-w-0 w-full flex items-center gap-3 md:gap-4 px-5 pt-3 pb-2 md:p-0 border-b border-black/10 md:border-b-0">
+          <span className="text-xs sm:text-sm md:text-base font-sans font-medium tabular-nums shrink-0">
+            {formatTime(currentTime)}
+          </span>
+
+          <input
+            type="range"
+            className="metro-audio-slider"
+            min={0}
+            max={effectiveDuration}
+            step={0.1}
+            value={currentTime}
+            onChange={(e) => seek(Number(e.target.value))}
+            style={{ '--fill': `${progressPct}%` }}
+            aria-label="Seek"
+          />
+
+          <span className="text-xs sm:text-sm md:text-base font-sans font-medium text-black/60 tabular-nums shrink-0">
+            / {duration ? formatTime(duration) : currentTrack.duration}
+          </span>
+        </div>
+
+        {/* Transport Controls Row (Bottom on Mobile, Left on Desktop) */}
+        <div className="order-2 md:order-1 w-full md:w-auto flex items-center justify-around md:justify-start md:gap-3 px-4 py-2.5 md:p-0 shrink-0">
           <button
             type="button"
             onClick={toggleShuffle}
@@ -458,37 +478,6 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
             <ArrowRepeatAll24Regular className="text-xl" />
           </button>
         </div>
-
-        <div className="flex-1 min-w-0 flex items-center gap-3 md:gap-4">
-          <span className="text-sm md:text-base font-sans font-medium tabular-nums shrink-0">
-            {formatTime(currentTime)}
-          </span>
-
-          <input
-            type="range"
-            className="metro-audio-slider"
-            min={0}
-            max={effectiveDuration}
-            step={0.1}
-            value={currentTime}
-            onChange={(e) => seek(Number(e.target.value))}
-            style={{ '--fill': `${progressPct}%` }}
-            aria-label="Seek"
-          />
-
-          <span className="text-sm md:text-base font-sans font-medium text-black/60 tabular-nums shrink-0">
-            / {duration ? formatTime(duration) : currentTrack.duration}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleMuteToggle}
-          aria-label={volume === 0 ? 'Unmute' : 'Mute'}
-          className="md:hidden p-1.5 text-[#262626] shrink-0 cursor-pointer"
-        >
-          {volume === 0 ? <SpeakerMute24Filled className="text-2xl" /> : <Speaker224Filled className="text-2xl" />}
-        </button>
       </footer>
 
       <ColorPicker

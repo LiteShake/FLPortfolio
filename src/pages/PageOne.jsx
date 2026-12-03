@@ -30,9 +30,10 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
 
   const unitSize = isDesktop
     ? Math.max(12, (viewport.mainH - padY * 2 - gap * (ROWS - 1)) / ROWS)
-    : Math.max(24, (viewport.mainW - padX * 2 - gap * 5) / 6);
+    : Math.max(24, (viewport.mainW - padX * 2 - gap * (MOBILE_COLS - 1)) / MOBILE_COLS);
 
-  const { pos, cols, rows } = pack(TILES, isDesktop ? ROWS : 6, isDesktop);
+  // Desktop: ROWS fixed rows, tiles flow right. Mobile: MOBILE_COLS fixed cols, tiles flow down.
+  const { pos, cols, rows } = pack(TILES, isDesktop ? ROWS : MOBILE_COLS, isDesktop);
 
   useEffect(() => {
     const measure = () =>
@@ -53,6 +54,7 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
     };
   }, []);
 
+  // Smooth horizontal scroll on desktop — lerp-based easing
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -99,14 +101,12 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
   const gridWidth = Math.max(0, cols * unitSize + (cols - 1) * gap);
   const gridHeight = Math.max(0, rows * unitSize + (rows - 1) * gap);
 
-  // Desktop white rail: solid accent circle with crisp white symbol
-  const railBtnStyle = isDesktop
-    ? {
-        backgroundColor: bgColor,
-        color: '#ffffff',
-        boxShadow: 'none',
-      }
-    : undefined;
+  // Solid accent circle with crisp white symbol (matches both mobile white titlebar and desktop white rail)
+  const railBtnStyle = {
+    backgroundColor: bgColor,
+    color: '#ffffff',
+    boxShadow: 'none',
+  };
 
   return (
     <div className="h-screen w-full flex flex-col md:flex-row overflow-hidden text-white relative">
@@ -135,7 +135,6 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
             compact ? 'px-5 py-3.5 md:px-10' : 'px-8 py-6 md:px-14 md:py-8'
           }`}
         >
-          {/* Metro Group Block (Start-screen style cluster with optional group label) */}
           <div className="metro-grid-enter relative shrink-0 my-auto" style={{ width: gridWidth, height: gridHeight }}>
             {TILES.map((tile, i) => {
               const p = pos[i];
@@ -166,11 +165,11 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
         </div>
       </main>
 
-      {/* Top Bar on Mobile -> White Right Sidebar Rail on Desktop */}
+      {/* White Top Titlebar on Mobile -> White Right Sidebar Rail on Desktop */}
       <aside
         className={`order-1 md:order-2 shrink-0 z-30 flex items-center justify-between
-          px-6 py-3
-          md:flex-col md:justify-between md:bg-white
+          bg-white px-6 py-3
+          md:flex-col md:justify-between
           ${compact ? 'md:w-16 md:py-4 md:px-0' : 'md:w-24 lg:w-28 md:py-8 md:px-0'}`}
       >
         <div className="flex items-center gap-4 md:flex-col md:gap-6">
@@ -186,16 +185,12 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
 
           <h1
             className={`font-signpainter tracking-wider leading-none select-none transition-colors duration-300
-              text-4xl text-white
+              text-4xl
               ${compact ? 'md:text-4xl' : 'md:text-6xl'}`}
-            style={
-              isDesktop
-                ? {
-                    color: bgColor,
-                    writingMode: 'vertical-rl',
-                  }
-                : undefined
-            }
+            style={{
+              color: bgColor,
+              writingMode: isDesktop ? 'vertical-rl' : undefined,
+            }}
           >
             Gallery
           </h1>
