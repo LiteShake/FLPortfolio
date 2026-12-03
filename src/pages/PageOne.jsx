@@ -6,9 +6,10 @@ import RoundButton from '../components/RoundButton';
 import ColorPicker from '../components/ColorPicker';
 import ImageViewer from '../components/ImageViewer';
 
-const GAP = 10; // Authentic Windows 8 tight 10px tile gutter
+const GAP = 10;
 const GAP_COMPACT = 6;
-const ROWS = 6;
+const ROWS = 6; // desktop gallery is 6 unit tiles tall
+const MOBILE_COLS = 6;
 const COMPACT_BELOW = 560;
 
 export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) {

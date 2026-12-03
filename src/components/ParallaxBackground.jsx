@@ -14,19 +14,19 @@ import React, { useEffect, useRef } from 'react';
  *    travel keeps the screen fully covered; the blur margin stops the blur from fading the layer's
  *    edges into view (blur samples "outside" the image as transparent). The wrapper clips the extra.
  */
-const DEFAULT_IMAGES = ['/bg/1.webp', '/bg/2.webp', '/bg/3.webp'];
+
+const DEFAULT_IMAGES = ['/bg/1.webp', '/bg/2.webp'];
 const MIN_OPACITY = 0.25;
-const MAX_OPACITY = 0.75;
-// Depth of field: the front layer is nearly sharp, the back layer is softest. Screen px.
-const MIN_BLUR = 0.5; // px, highest-opacity (front) layer
-const MAX_BLUR = 3; // px, lowest-opacity (back) layer
-const BLUR_EDGE = 3; // extra overscan, in multiples of the blur radius
+const MAX_OPACITY = 0.5;
+const MIN_BLUR = 1.75; // px, front layer
+const MAX_BLUR = 3;    // px, back layer
+const BLUR_EDGE = 3;   // extra overscan, in multiples of the blur radius
 
 export default function ParallaxBackground({
   bgColor,
   images = DEFAULT_IMAGES,
-  maxShift = 90, // px the front-most layer can travel from center (back layers travel less)
-  ease = 0.08,   // lower = floatier
+  maxShift = 90,
+  ease = 0.08,
 }) {
   const n = images.length;
   const layerRefs = useRef([]);
@@ -43,12 +43,11 @@ export default function ParallaxBackground({
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
     const layerShifts = Array.from({ length: n }, (_, i) => (maxShift * (i + 1)) / n);
-    const s = { tx: 0, ty: 0, x: 0, y: 0, raf: null }; // normalized -1..1 (target / current)
+    const s = { tx: 0, ty: 0, x: 0, y: 0, raf: null };
 
     const apply = () => {
       layerRefs.current.forEach((el, i) => {
         if (!el) return;
-        // opposite to the mouse: pointer right/down -> layer moves left/up
         el.style.transform = `translate3d(${-s.x * layerShifts[i]}px, ${-s.y * layerShifts[i]}px, 0)`;
       });
     };
@@ -72,7 +71,7 @@ export default function ParallaxBackground({
 
     const clamp = (v) => Math.max(-1, Math.min(1, v));
     const onMove = (e) => {
-      if (e.pointerType === 'touch') return; // mouse / pen only
+      if (e.pointerType === 'touch') return;
       s.tx = clamp((e.clientX / window.innerWidth) * 2 - 1);
       s.ty = clamp((e.clientY / window.innerHeight) * 2 - 1);
       kick();
@@ -99,7 +98,7 @@ export default function ParallaxBackground({
       style={{
         zIndex: 0,
         backgroundColor: bgColor,
-        isolation: 'isolate', // blend layers against the color above, not the page behind
+        isolation: 'isolate',
         transition: 'background-color 300ms ease',
       }}
     >
@@ -109,7 +108,7 @@ export default function ParallaxBackground({
           ref={(el) => (layerRefs.current[i] = el)}
           className="absolute mix-blend-screen"
           style={{
-            inset: -(shifts[i] + blurs[i] * BLUR_EDGE), // travel + blur overscan => never underflows
+            inset: -(shifts[i] + blurs[i] * BLUR_EDGE),
             filter: `blur(${blurs[i]}px)`,
             backgroundImage: `url(${src})`,
             backgroundSize: 'cover',

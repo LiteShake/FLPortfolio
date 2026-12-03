@@ -2,6 +2,10 @@
 // Add `isNew: true` to a tile to give it the white "NEW !" photo-print look.
 // Sizes: 1x1, 2x2, 2x4 (tall), 4x2 (wide), 4x4. Tiles are auto-packed in the order listed.
 
+// src/data/gallery.js
+// Add `isNew: true` to a tile to give it the white "NEW !" photo-print look.
+// Allowed sizes: 1x1, 2x2, 4x2 (wide), 4x4. Tiles are auto-packed in the order listed.
+
 export const TILES = [
   { id: 't16', isNew: true, label: 'Halloween 2026', subtitle: 'Halloween', w: 4, h: 4, color: 'bg-metro-teal', image: '/images/16.webp' },
 
@@ -9,8 +13,8 @@ export const TILES = [
   { id: 't1', label: 'Blackhole', subtitle: 'Space', w: 4, h: 2, color: 'bg-metro-teal', image: '/images/1.webp' },
   // 2x2 (Square)
   { id: 't2', label: 'Car Mirror', subtitle: 'Street', w: 2, h: 2, color: 'bg-metro-red', image: '/images/2.webp' },
-  // 2x4 (Tall)
-  { id: 't3', label: 'Cassette', subtitle: 'Retro', w: 2, h: 4, color: 'bg-metro-purple', image: '/images/3.webp' },
+  // 2x2 (Square — converted from 2x4)
+  { id: 't3', label: 'Cassette', subtitle: 'Retro', w: 2, h: 2, color: 'bg-metro-purple', image: '/images/3.webp' },
   // 2x2 (Square)
   { id: 't4', label: 'City Mountain', subtitle: 'Nature', w: 2, h: 2, color: 'bg-metro-blue', image: '/images/4.webp' },
   // 2x2 (Square)
@@ -33,8 +37,8 @@ export const TILES = [
 
   // 4x2 (Wide)
   { id: 't14', label: 'Ukka Pumpkin', subtitle: 'Halloween', w: 4, h: 2, color: 'bg-metro-green', image: '/images/14.webp' },
-  // 2x4 (Tall)
-  { id: 't15', label: 'Wordle Chan', subtitle: 'Anime', w: 2, h: 4, color: 'bg-metro-blue', image: '/images/15.webp' },
+  // 2x2 (Square — converted from 2x4)
+  { id: 't15', label: 'Wordle Chan', subtitle: 'Anime', w: 2, h: 2, color: 'bg-metro-blue', image: '/images/15.webp' },
 ];
 
 /**

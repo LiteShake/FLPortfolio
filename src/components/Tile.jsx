@@ -102,7 +102,7 @@ export default function Tile({
           >
             <Caption
               text={title}
-              className={`font-print font-normal tracking-wide leading-snug text-white drop-shadow ${
+              className={`font-bold font-normal tracking-wide leading-snug text-white drop-shadow ${
                 size < 120 ? 'text-xs' : 'text-sm md:text-base'
               }`}
             />
