@@ -13,4 +13,4 @@ export const TRACKS = [
 ];
 
 export const getAudioUrl = (id) => `/audio/${id}.mp3`;
-export const getCoverUrl = (id) => `/covers/${id}.png`;
+export const getCoverUrl = (id) => `/covers/${id}.jpg`;

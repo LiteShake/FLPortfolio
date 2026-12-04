@@ -4,7 +4,7 @@ import ParallaxBackground from './components/ParallaxBackground';
 import SplashArt from './components/SplashArt';
 import SplashScreen from './components/SplashScreen';
 import PageOne from './pages/PageOne';
-import PageTwo from './pages/PageTwo';
+import PageThree from './pages/PageThree';
 import EmptySection from './pages/EmptySection';
 import RoundButton from './components/RoundButton';
 import PlaylistDrawer from './components/PlaylistDrawer';
@@ -62,7 +62,7 @@ function AppShell() {
       <div
         className={`absolute inset-0 w-full h-full transition-transform duration-700 ease-in-out ${slideClass('page2')}`}
       >
-        <PageTwo
+        <PageThree
           bgColor={bgColor}
           setBgColor={setBgColor}
           onBack={() => setView('page1')}
@@ -104,7 +104,13 @@ function AppShell() {
       )}
 
       {/* Global Playlist Slide-Out Panel */}
-      <PlaylistDrawer bgColor={bgColor} />
+      <PlaylistDrawer
+        bgColor={bgColor}
+        onOpenMusicPlayer={() => {
+          setIsPlaylistOpen(false);
+          setView('page2');
+        }}
+      />
     </div>
   );
 }

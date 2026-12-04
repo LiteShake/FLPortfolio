@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Dismiss24Regular,
   Speaker224Filled,
   SpeakerMute24Filled,
+  ArrowRight24Regular,
 } from '@fluentui/react-icons';
 import { useMusic } from '../context/MusicContext';
+
+const COLS = 20;
+const ROWS = 12;
 
 function TrackThumb({ src, alt, bgColor }) {
   const [failed, setFailed] = useState(false);
@@ -31,7 +35,76 @@ function TrackThumb({ src, alt, bgColor }) {
   );
 }
 
-export default function PlaylistDrawer({ bgColor }) {
+function DrawerSpectrumBars({ analyserRef, isPlaying, isOpen, accent }) {
+  const [levels, setLevels] = useState(() => Array(COLS).fill(0));
+  const rafRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let dataArray = null;
+
+    const tick = () => {
+      const analyser = analyserRef.current;
+
+      setLevels((prev) => {
+        const next = Array(COLS).fill(0);
+        if (analyser && isPlaying) {
+          if (!dataArray || dataArray.length !== analyser.frequencyBinCount) {
+            dataArray = new Uint8Array(analyser.frequencyBinCount);
+          }
+          analyser.getByteFrequencyData(dataArray);
+
+          for (let c = 0; c < COLS; c++) {
+            const bin = Math.min(dataArray.length - 1, Math.floor((c / COLS) * 38));
+            const raw = dataArray[bin] / 255;
+            next[c] = Math.round(raw * ROWS);
+          }
+        } else {
+          for (let c = 0; c < COLS; c++) {
+            next[c] = prev[c] > 0 ? Math.max(0, prev[c] - 1) : 0;
+          }
+        }
+        return next;
+      });
+
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [analyserRef, isPlaying, isOpen]);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="w-full h-24 px-2 pt-3 pb-0 shrink-0 grid gap-[3px] items-end select-none"
+      style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
+    >
+      {Array.from({ length: COLS }).map((_, colIdx) => {
+        const activeRows = levels[colIdx] || 0;
+        return (
+          <div key={colIdx} className="h-full flex flex-col-reverse gap-[2.5px]">
+            {Array.from({ length: ROWS }).map((__, rowIdx) => {
+              const isLit = rowIdx + 1 <= activeRows;
+              return (
+                <span
+                  key={rowIdx}
+                  className="flex-1 w-full transition-colors duration-150"
+                  style={{
+                    backgroundColor: isLit ? accent : 'transparent',
+                  }}
+                />
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function PlaylistDrawer({ bgColor, onOpenMusicPlayer }) {
   const {
     tracks,
     currentIndex,
@@ -39,6 +112,7 @@ export default function PlaylistDrawer({ bgColor }) {
     selectTrack,
     volume,
     setVolume,
+    analyserRef,
     isPlaylistOpen,
     setIsPlaylistOpen,
     getCoverUrl,
@@ -73,8 +147,8 @@ export default function PlaylistDrawer({ bgColor }) {
           height: 4px;
           background: linear-gradient(
             to right,
-            var(--accent, #262626) 0%,
-            var(--accent, #262626) var(--fill, 100%),
+            var(--accent, #333333) 0%,
+            var(--accent, #333333) var(--fill, 100%),
             rgba(0, 0, 0, 0.16) var(--fill, 100%),
             rgba(0, 0, 0, 0.16) 100%
           );
@@ -86,7 +160,7 @@ export default function PlaylistDrawer({ bgColor }) {
           margin-top: -5.5px;
           border-radius: 9999px;
           background: #ffffff;
-          border: 3.5px solid var(--accent, #262626);
+          border: 3.5px solid var(--accent, #333333);
         }
         .playlist-vol-slider::-moz-range-track {
           height: 4px;
@@ -94,14 +168,14 @@ export default function PlaylistDrawer({ bgColor }) {
         }
         .playlist-vol-slider::-moz-range-progress {
           height: 4px;
-          background: var(--accent, #262626);
+          background: var(--accent, #333333);
         }
         .playlist-vol-slider::-moz-range-thumb {
           width: 15px;
           height: 15px;
           border-radius: 9999px;
           background: #ffffff;
-          border: 3.5px solid var(--accent, #262626);
+          border: 3.5px solid var(--accent, #333333);
         }
       `}</style>
 
@@ -148,7 +222,6 @@ export default function PlaylistDrawer({ bgColor }) {
                   active ? 'bg-black/10' : 'hover:bg-black/5'
                 }`}
               >
-                {/* Playing indicator */}
                 <div className="w-5 flex items-center justify-center shrink-0" style={{ color: bgColor }}>
                   {active ? (
                     <Speaker224Filled className={`text-lg ${isPlaying ? 'animate-pulse' : 'opacity-60'}`} />
@@ -157,10 +230,8 @@ export default function PlaylistDrawer({ bgColor }) {
                   )}
                 </div>
 
-                {/* Cover Thumbnail or "ID" Accent Square */}
                 <TrackThumb src={getCoverUrl(track.id)} alt={track.title} bgColor={bgColor} />
 
-                {/* Title & Genre */}
                 <div className="flex-1 min-w-0">
                   <div
                     className="font-sans font-bold text-base truncate"
@@ -173,7 +244,6 @@ export default function PlaylistDrawer({ bgColor }) {
                   </div>
                 </div>
 
-                {/* Duration */}
                 <span className="text-sm font-sans text-black/70 tabular-nums shrink-0">
                   {track.duration}
                 </span>
@@ -182,8 +252,38 @@ export default function PlaylistDrawer({ bgColor }) {
           })}
         </div>
 
+        {/* Borderless Full-Width Segmented Accent Spectrum Visualizer */}
+        <DrawerSpectrumBars
+          analyserRef={analyserRef}
+          isPlaying={isPlaying}
+          isOpen={isPlaylistOpen}
+          accent={bgColor}
+        />
+
+        {/* Open Music Player Action Row */}
+        {onOpenMusicPlayer && (
+          <button
+            type="button"
+            onClick={onOpenMusicPlayer}
+            className="w-full px-5 py-3 bg-white border-y border-black/15 flex items-center justify-between hover:bg-neutral-50 active:bg-neutral-100 transition-colors cursor-pointer shrink-0 group"
+          >
+            <span
+              className="font-sans font-extrabold text-lg tracking-wide uppercase transition-colors duration-300"
+              style={{ color: bgColor }}
+            >
+              OPEN MUSIC PLAYER
+            </span>
+            <span
+              className="w-10 h-10 rounded-full text-white flex items-center justify-center group-hover:translate-x-0.5 transition-all duration-300"
+              style={{ backgroundColor: bgColor }}
+            >
+              <ArrowRight24Regular className="text-xl" />
+            </span>
+          </button>
+        )}
+
         {/* Bottom Volume Control Bar */}
-        <div className="px-6 py-4 bg-white border-t border-black/10 flex items-center gap-3.5 shrink-0">
+        <div className="px-6 py-4 bg-white flex items-center gap-3.5 shrink-0">
           <button
             type="button"
             onClick={handleMuteToggle}
@@ -210,7 +310,10 @@ export default function PlaylistDrawer({ bgColor }) {
             aria-label="Volume"
           />
 
-          <span className="w-11 text-right text-sm font-sans font-semibold text-black/70 tabular-nums shrink-0">
+          <span
+            className="w-11 text-right text-sm font-sans font-semibold tabular-nums shrink-0 transition-colors duration-300"
+            style={{ color: bgColor }}
+          >
             {volumePct}%
           </span>
         </div>

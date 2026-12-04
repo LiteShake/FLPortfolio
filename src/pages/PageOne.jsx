@@ -8,7 +8,7 @@ import ImageViewer from '../components/ImageViewer';
 
 const GAP = 10;
 const GAP_COMPACT = 6;
-const ROWS = 6; // desktop gallery is 6 unit tiles tall
+const ROWS = 6; // desktop gallery is 8 unit tiles tall
 const MOBILE_COLS = 6;
 const COMPACT_BELOW = 560;
 
@@ -25,7 +25,7 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
 
   const compact = viewport.height < COMPACT_BELOW;
   const gap = compact ? GAP_COMPACT : GAP;
-  const padY = compact ? 14 : 32;
+  const padY = compact ? 24 : 56;
   const padX = compact ? 20 : 32;
 
   const unitSize = isDesktop
@@ -132,7 +132,7 @@ export default function PageOne({ bgColor, setBgColor, onNextSection, onBack }) 
         <div
           ref={scrollRef}
           className={`hide-scrollbar h-full w-full overflow-y-auto md:overflow-x-auto md:overflow-y-hidden flex ${
-            compact ? 'px-5 py-3.5 md:px-10' : 'px-8 py-6 md:px-14 md:py-8'
+            compact ? 'px-5 py-6 md:px-10 md:py-6' : 'px-8 py-10 md:px-14 md:py-14'
           }`}
         >
           <div className="metro-grid-enter relative shrink-0 my-auto" style={{ width: gridWidth, height: gridHeight }}>

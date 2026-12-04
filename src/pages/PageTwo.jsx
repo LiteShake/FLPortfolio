@@ -3,145 +3,33 @@ import {
   ArrowUp24Regular,
   ChevronDown24Regular,
   Color24Regular,
-  Previous24Filled,
   Play24Filled,
   Pause24Filled,
-  Next24Filled,
-  Speaker224Filled,
-  SpeakerMute24Filled,
-  TextBulletListLtr24Regular,
-  ArrowShuffle24Regular,
-  ArrowRepeatAll24Regular,
+  MusicNote224Filled,
 } from '@fluentui/react-icons';
 import RoundButton from '../components/RoundButton';
 import ColorPicker from '../components/ColorPicker';
+import Tile from '../components/Tile';
+import ImageViewer from '../components/ImageViewer';
+import { GENRE_DEMOS, SCREENSHOT_TILES } from '../data/musicHobby';
 import { useMusic } from '../context/MusicContext';
 
-const BAR_COUNT = 34;
-
-function formatTime(sec) {
-  if (!Number.isFinite(sec) || sec < 0) return '0:00';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s < 10 ? '0' : ''}${s}`;
-}
-
-function VerticalVolumeControl({ volume, onChange, onToggleMute, accent }) {
-  const trackRef = useRef(null);
-  const [dragging, setDragging] = useState(false);
-
-  const updateFromClientY = (clientY) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const ratio = 1 - (clientY - rect.top) / rect.height;
-    onChange(Math.max(0, Math.min(1, ratio)));
-  };
-
-  const handlePointerDown = (e) => {
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDragging(true);
-    updateFromClientY(e.clientY);
-  };
-
-  const handlePointerMove = (e) => {
-    if (!dragging) return;
-    updateFromClientY(e.clientY);
-  };
-
-  const handlePointerUp = () => {
-    setDragging(false);
-  };
-
-  const pct = Math.round(volume * 100);
-
-  return (
-    <div className="hidden md:flex flex-col items-center gap-2 py-1 select-none">
-      {/* Interactive Vertical Track */}
-      <div
-        ref={trackRef}
-        role="slider"
-        tabIndex={0}
-        aria-label="Volume"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            onChange(Math.min(1, volume + 0.05));
-          } else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            onChange(Math.max(0, volume - 0.05));
-          }
-        }}
-        className="relative w-8 h-24 flex items-center justify-center cursor-pointer touch-none"
-      >
-        <div className="w-1.5 h-full bg-black/15 rounded-full relative overflow-hidden">
-          <div
-            className="absolute bottom-0 left-0 right-0 rounded-full"
-            style={{ height: `${pct}%`, backgroundColor: accent }}
-          />
-        </div>
-
-        <div
-          className="absolute left-1/2 -translate-x-1/2 translate-y-1/2 w-4 h-4 rounded-full bg-white shadow-sm pointer-events-none"
-          style={{
-            bottom: `${pct}%`,
-            border: `3.5px solid ${accent}`,
-          }}
-        />
-      </div>
-
-      <button
-        type="button"
-        onClick={onToggleMute}
-        aria-label={volume === 0 ? 'Unmute' : 'Mute'}
-        className="w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
-        style={{ color: accent }}
-      >
-        {volume === 0 ? (
-          <SpeakerMute24Filled className="text-xl" />
-        ) : (
-          <Speaker224Filled className="text-xl" />
-        )}
-      </button>
-    </div>
-  );
-}
+const MOSAIC_COLS = 4;
+const MOSAIC_ROWS = 6;
+const GAP = 8;
 
 export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) {
-  const {
-    currentTrack,
-    isPlaying,
-    isShuffle,
-    isLoop,
-    toggleShuffle,
-    toggleLoop,
-    currentTime,
-    duration,
-    volume,
-    setVolume,
-    togglePlay,
-    nextTrack,
-    prevTrack,
-    seek,
-    analyserRef,
-    setIsPlaylistOpen,
-    getCoverUrl,
-  } = useMusic();
+  const { isPlaying: isGlobalPlaying, togglePlay: toggleGlobalPlay, volume } = useMusic();
 
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [bars, setBars] = useState(() => Array(BAR_COUNT).fill(0));
-  const [prevVolume, setPrevVolume] = useState(1);
-  const [coverFailed, setCoverFailed] = useState(false);
+  const [activeTile, setActiveTile] = useState(null);
+  const [playingDemoId, setPlayingDemoId] = useState(null);
+  const [demoProgress, setDemoProgress] = useState(0);
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 768);
-  const rafRef = useRef(null);
+  const [mosaicBox, setMosaicBox] = useState({ w: 360, h: 540 });
+
+  const demoAudioRef = useRef(null);
+  const mosaicWrapRef = useRef(null);
 
   useEffect(() => {
     const onResize = () => setIsDesktop(window.innerWidth >= 768);
@@ -149,52 +37,107 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Measure the right-hand mosaic container so the 4x6 grid fits cleanly on desktop & mobile
   useEffect(() => {
-    setCoverFailed(false);
-  }, [currentTrack.id]);
+    const measure = () => {
+      if (!mosaicWrapRef.current) return;
+      setMosaicBox({
+        w: mosaicWrapRef.current.clientWidth,
+        h: mosaicWrapRef.current.clientHeight,
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (mosaicWrapRef.current) ro.observe(mosaicWrapRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
-  // Real-time Web Audio visualizer loop
+  // Clean up demo audio on unmount
   useEffect(() => {
-    let dataArray = null;
-
-    const tick = () => {
-      const analyser = analyserRef.current;
-      if (analyser && isPlaying) {
-        if (!dataArray || dataArray.length !== analyser.frequencyBinCount) {
-          dataArray = new Uint8Array(analyser.frequencyBinCount);
-        }
-        analyser.getByteFrequencyData(dataArray);
-        const nextBars = Array.from({ length: BAR_COUNT }, (_, i) => {
-          const bin = Math.min(dataArray.length - 1, Math.floor((i / BAR_COUNT) * 36));
-          return dataArray[bin] / 255;
-        });
-        setBars(nextBars);
-      } else {
-        setBars((prev) =>
-          prev.some((v) => v > 0.01) ? prev.map((v) => v * 0.82) : Array(BAR_COUNT).fill(0)
-        );
+    return () => {
+      if (demoAudioRef.current) {
+        demoAudioRef.current.pause();
+        demoAudioRef.current = null;
       }
-      rafRef.current = requestAnimationFrame(tick);
+    };
+  }, []);
+
+  // Keep demo volume synced with global volume (capped gently at 25% real output)
+  useEffect(() => {
+    if (demoAudioRef.current) {
+      demoAudioRef.current.volume = Math.max(0, Math.min(1, volume)) * 0.25;
+    }
+  }, [volume]);
+
+  // Stop demo preview if user resumes the main global music player
+  useEffect(() => {
+    if (isGlobalPlaying && demoAudioRef.current) {
+      demoAudioRef.current.pause();
+      setPlayingDemoId(null);
+      setDemoProgress(0);
+    }
+  }, [isGlobalPlaying]);
+
+  const handleToggleDemo = (demo) => {
+    // Clicking the currently playing demo pauses & resets it
+    if (playingDemoId === demo.id) {
+      if (demoAudioRef.current) {
+        demoAudioRef.current.pause();
+      }
+      setPlayingDemoId(null);
+      setDemoProgress(0);
+      return;
+    }
+
+    // Pause global playlist track so audio doesn't overlap
+    if (isGlobalPlaying) {
+      toggleGlobalPlay();
+    }
+
+    if (demoAudioRef.current) {
+      demoAudioRef.current.pause();
+    }
+
+    const audio = new Audio(demo.audio);
+    audio.volume = Math.max(0, Math.min(1, volume)) * 0.25;
+    demoAudioRef.current = audio;
+
+    audio.ontimeupdate = () => {
+      if (audio.duration) {
+        setDemoProgress((audio.currentTime / audio.duration) * 100);
+      }
+    };
+    audio.onended = () => {
+      setPlayingDemoId(null);
+      setDemoProgress(0);
     };
 
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [isPlaying, analyserRef]);
-
-  const coverUrl = getCoverUrl(currentTrack.id);
-  const effectiveDuration = duration || 1;
-  const progressPct = Math.min(100, (currentTime / effectiveDuration) * 100);
-
-  const handleMuteToggle = () => {
-    if (volume > 0) {
-      setPrevVolume(volume);
-      setVolume(0);
-    } else {
-      setVolume(prevVolume || 1);
-    }
+    setPlayingDemoId(demo.id);
+    setDemoProgress(0);
+    audio.play().catch(() => {
+      setPlayingDemoId(null);
+      setDemoProgress(0);
+    });
   };
 
-  // Solid accent circle with crisp white symbol
+  // Calculate 4x6 mosaic unit size to match image_f02bdb.jpg proportions
+  const unitSize = isDesktop
+    ? Math.max(
+        34,
+        Math.min(
+          (mosaicBox.w - GAP * (MOSAIC_COLS - 1)) / MOSAIC_COLS,
+          (mosaicBox.h - GAP * (MOSAIC_ROWS - 1)) / MOSAIC_ROWS
+        )
+      )
+    : Math.max(44, (mosaicBox.w - GAP * (MOSAIC_COLS - 1)) / MOSAIC_COLS);
+
+  const gridWidth = MOSAIC_COLS * unitSize + (MOSAIC_COLS - 1) * GAP;
+  const gridHeight = MOSAIC_ROWS * unitSize + (MOSAIC_ROWS - 1) * GAP;
+
   const railBtnStyle = {
     backgroundColor: bgColor,
     color: '#ffffff',
@@ -202,283 +145,197 @@ export default function PageTwo({ bgColor, setBgColor, onBack, onNextSection }) 
   };
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden text-white relative">
-      <style>{`
-        @keyframes spinDisc {
-          from { transform: rotate(0deg); }
-          to   { transform: rotate(360deg); }
-        }
-        .disc-spin {
-          animation: spinDisc 12s linear infinite;
-        }
-        .metro-audio-slider {
-          -webkit-appearance: none;
-          appearance: none;
-          width: 100%;
-          height: 24px;
-          background: transparent;
-          cursor: pointer;
-        }
-        .metro-audio-slider:focus { outline: none; }
-        .metro-audio-slider::-webkit-slider-runnable-track {
-          height: 4px;
-          background: linear-gradient(
-            to right,
-            #262626 0%,
-            #262626 var(--fill, 0%),
-            #d4d4d4 var(--fill, 0%),
-            #d4d4d4 100%
-          );
-        }
-        .metro-audio-slider::-webkit-slider-thumb {
-          -webkit-appearance: none;
-          width: 16px;
-          height: 16px;
-          margin-top: -6px;
-          border-radius: 9999px;
-          background: #ffffff;
-          border: 4px solid #262626;
-        }
-        .metro-audio-slider::-moz-range-track {
-          height: 4px;
-          background: #d4d4d4;
-        }
-        .metro-audio-slider::-moz-range-progress {
-          height: 4px;
-          background: #262626;
-        }
-        .metro-audio-slider::-moz-range-thumb {
-          width: 16px;
-          height: 16px;
-          border-radius: 9999px;
-          background: #ffffff;
-          border: 4px solid #262626;
-        }
-      `}</style>
-
-      {/* Top Stage + Right Sidebar */}
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row relative overflow-hidden">
-        {/* Main Visual Stage */}
-        <main className="flex-1 min-w-0 min-h-0 relative overflow-hidden flex items-center justify-center px-6 md:px-14 order-2 md:order-1">
-          {!coverFailed && (
-            <div
-              aria-hidden="true"
-              className="absolute -inset-8 bg-cover bg-center blur-2xl opacity-55 scale-110 transition-all duration-700 pointer-events-none"
-              style={{ backgroundImage: `url(${coverUrl})` }}
-            />
-          )}
-          <div aria-hidden="true" className="absolute inset-0 bg-black/20 pointer-events-none" />
-
-          <span className="hidden md:block absolute top-6 left-8 z-10 font-print text-2xl text-white/90 drop-shadow select-none">
-            {currentTrack.artist}
-          </span>
-
-          {/* Rotating Disc + Bar Visualizer + Handwritten Title */}
-          <div className="relative z-10 w-full max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-10">
-            <div className="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 lg:w-80 lg:h-80 rounded-full border-[14px] md:border-[18px] border-white shadow-2xl overflow-hidden shrink-0 bg-black/45">
-              <div
-                className="relative w-full h-full rounded-full overflow-hidden disc-spin flex items-center justify-center"
-                style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
+    <div className="h-screen w-full flex flex-col md:flex-row overflow-hidden text-white relative">
+      {/* Main Content Area: Left (Bio + 6 Genre Demos) | Right (4x6 Screenshot Mosaic) */}
+      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto md:overflow-hidden order-2 md:order-1 px-6 py-6 md:px-10 lg:px-14 md:py-8 flex flex-col md:flex-row gap-6 lg:gap-10">
+        {/* LEFT COLUMN (Desktop) / TOP + MIDDLE (Mobile) */}
+        <div className="w-full md:w-[54%] lg:w-[56%] flex flex-col justify-between gap-5 min-h-0 shrink-0 md:shrink">
+          {/* 1. Top: Quick Description of 5-Year Music Hobby */}
+          <section className="bg-white/95 text-[#1a1a1a] p-5 sm:p-6 shadow-md border-l-8 transition-colors duration-300" style={{ borderColor: bgColor }}>
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <h2
+                className="font-sans font-extrabold text-xl sm:text-2xl tracking-wide uppercase"
+                style={{ color: bgColor }}
               >
-                {!coverFailed ? (
-                  <img
-                    src={coverUrl}
-                    alt={currentTrack.title}
-                    onError={() => setCoverFailed(true)}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    className="w-full h-full flex items-center justify-center text-white font-sans font-bold text-4xl md:text-5xl tracking-widest select-none transition-colors duration-300"
-                    style={{ backgroundColor: bgColor }}
-                  >
-                    ID
-                  </div>
-                )}
-
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-3.5 md:w-6 md:h-4 bg-white rounded-b-sm shadow-sm z-20"
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 w-full min-w-0 flex flex-col items-center md:items-start">
-              <div
-                aria-hidden="true"
-                className="w-full h-24 md:h-28 flex items-end justify-between gap-1 sm:gap-1.5"
-              >
-                {bars.map((val, i) => {
-                  const heightPx = Math.max(8, Math.round(8 + val * 84));
-                  return (
-                    <span
-                      key={i}
-                      className="flex-1 max-w-[10px] min-w-[5px] rounded-full bg-white shadow-sm transition-[height] duration-75 ease-out"
-                      style={{ height: `${heightPx}px` }}
-                    />
-                  );
-                })}
-              </div>
-
-              <h2 className="mt-4 font-print text-3xl sm:text-4xl md:text-5xl text-white drop-shadow-md truncate max-w-full">
-                {currentTrack.title}
+                5 YEARS OF PRODUCING MUSIC
               </h2>
-            </div>
-          </div>
-        </main>
-
-        {/* White Top Titlebar (Mobile) / White Right Sidebar Rail (Desktop) */}
-        <aside className="order-1 md:order-2 shrink-0 z-30 flex items-center justify-between bg-white px-6 py-3 md:flex-col md:justify-between md:w-24 lg:w-28 md:py-5 md:px-0 overflow-visible">
-          <div className="flex items-center gap-4 md:flex-col md:gap-3">
-            <RoundButton
-              onClick={onBack}
-              accent={bgColor}
-              label="Back to Gallery"
-              style={railBtnStyle}
-              className="w-11 h-11 md:w-12 md:h-12"
-            >
-              <ArrowUp24Regular className="text-xl" />
-            </RoundButton>
-
-            <h1
-              className="font-signpainter tracking-wider leading-none select-none text-3xl md:text-5xl transition-colors duration-300"
-              style={{
-                color: bgColor,
-                writingMode: isDesktop ? 'vertical-rl' : undefined,
-              }}
-            >
-              Music
-            </h1>
-          </div>
-
-          <div className="flex items-center md:flex-col gap-2.5 md:gap-2.5">
-            <VerticalVolumeControl
-              volume={volume}
-              onChange={setVolume}
-              onToggleMute={handleMuteToggle}
-              accent={bgColor}
-            />
-
-            {/* Playlist button + pointer callout */}
-            <div className="relative flex items-center">
               <span
-                aria-hidden="true"
-                className="hidden md:block absolute right-full mr-4 font-print text-sm tracking-wider uppercase text-white/90 drop-shadow select-none pointer-events-none whitespace-nowrap"
+                className="px-2.5 py-0.5 text-xs font-sans font-bold uppercase tracking-wider text-white shrink-0"
+                style={{ backgroundColor: bgColor }}
               >
-                PLAYLIST --&gt;
+                2021 — 2026
               </span>
-              <RoundButton
-                onClick={() => setIsPlaylistOpen(true)}
-                accent={bgColor}
-                label="Open Playlist"
-                style={railBtnStyle}
-                className="w-11 h-11 md:w-12 md:h-12"
-              >
-                <TextBulletListLtr24Regular className="text-xl" />
-              </RoundButton>
             </div>
 
-            <RoundButton
-              onClick={() => setIsPickerOpen(true)}
-              accent={bgColor}
-              label="Change Background Color"
-              style={railBtnStyle}
-              className="w-11 h-11 md:w-12 md:h-12"
-            >
-              <Color24Regular className="text-xl" />
-            </RoundButton>
+            <p className="font-sans text-sm sm:text-base text-black/80 leading-relaxed">
+              Started making electronic tracks and game audio remixes as a bedroom hobby five years ago.
+              Over time that turned into deep-diving synthesis, resampling, and orchestral layering across
+              six core genres — click any tile below to preview a raw stem demo from each style.
+            </p>
+          </section>
 
+          {/* 2. Bottom (Desktop) / Middle (Mobile): 6 Playable Genre Sound Tiles */}
+          <section className="flex-1 min-h-0 flex flex-col justify-end">
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="font-print text-lg sm:text-xl tracking-wider uppercase text-white/95 drop-shadow select-none">
+                GENRE DEMOS (TAP TO PREVIEW)
+              </span>
+              {playingDemoId && (
+                <span className="text-xs font-sans font-bold uppercase tracking-wider bg-white text-black px-2 py-0.5">
+                  PREVIEWING
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-3.5">
+              {GENRE_DEMOS.map((demo) => {
+                const isThisPlaying = playingDemoId === demo.id;
+                return (
+                  <button
+                    key={demo.id}
+                    type="button"
+                    onClick={() => handleToggleDemo(demo)}
+                    className={`relative text-left p-4 min-h-[116px] sm:min-h-[126px] flex flex-col justify-between text-white shadow-md transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] cursor-pointer overflow-hidden ${demo.color}`}
+                  >
+                    {/* Top row: Play/Pause circle + BPM tag */}
+                    <div className="flex items-center justify-between gap-2 w-full z-10">
+                      <span className="w-9 h-9 rounded-full bg-white text-[#1a1a1a] flex items-center justify-center shadow-sm shrink-0">
+                        {isThisPlaying ? (
+                          <Pause24Filled className="text-lg" style={{ color: bgColor }} />
+                        ) : (
+                          <Play24Filled className="text-lg ml-0.5" style={{ color: bgColor }} />
+                        )}
+                      </span>
+
+                      <span className="text-[11px] font-mono font-bold uppercase bg-black/25 px-2 py-0.5 tracking-wider">
+                        {demo.bpm}
+                      </span>
+                    </div>
+
+                    {/* Bottom row: Genre & Demo Track Title */}
+                    <div className="z-10 mt-3">
+                      <div className="font-sans font-extrabold text-base sm:text-lg leading-tight tracking-wide truncate">
+                        {demo.genre}
+                      </div>
+                      <div className="font-sans text-xs text-white/85 truncate mt-0.5">
+                        {demo.track}
+                      </div>
+                    </div>
+
+                    {/* Subtle live progress bar along bottom edge of active Metro tile */}
+                    {isThisPlaying && (
+                      <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-black/30">
+                        <div
+                          className="h-full bg-white transition-all duration-100"
+                          style={{ width: `${demoProgress}%` }}
+                        />
+                      </div>
+                    )}
+
+                    <MusicNote224Filled
+                      aria-hidden="true"
+                      className="absolute -right-2 -bottom-2 text-6xl text-white/10 pointer-events-none"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* RIGHT SIDE (Desktop) / BOTTOM (Mobile): Exact 4x6 Screenshot Mosaic */}
+        <section
+          ref={mosaicWrapRef}
+          className="w-full md:flex-1 min-w-0 md:h-full flex items-center justify-center shrink-0 md:shrink pb-4 md:pb-0"
+        >
+          <div className="relative shrink-0" style={{ width: gridWidth, height: gridHeight }}>
+            {SCREENSHOT_TILES.map((tile) => {
+              const style = {
+                top: tile.r * (unitSize + GAP),
+                left: tile.c * (unitSize + GAP),
+                width: tile.w * unitSize + (tile.w - 1) * GAP,
+                height: tile.h * unitSize + (tile.h - 1) * GAP,
+              };
+
+              return (
+                <Tile
+                  key={tile.id}
+                  color={tile.color}
+                  title={tile.label}
+                  image={tile.image}
+                  style={style}
+                  onClick={() => setActiveTile(tile)}
+                  caption={tile.w * tile.h > 1}
+                  accent={bgColor}
+                />
+              );
+            })}
+          </div>
+        </section>
+      </main>
+
+      {/* White Top Titlebar (Mobile) / White Right Sidebar Rail (Desktop) */}
+      <aside className="order-1 md:order-2 shrink-0 z-30 flex items-center justify-between bg-white px-6 py-3 md:flex-col md:justify-between md:w-24 lg:w-28 md:py-6 md:px-0">
+        <div className="flex items-center gap-4 md:flex-col md:gap-4">
+          <RoundButton
+            onClick={onBack}
+            accent={bgColor}
+            label="Back to Gallery"
+            style={railBtnStyle}
+            className="w-11 h-11 md:w-12 md:h-12"
+          >
+            <ArrowUp24Regular className="text-xl" />
+          </RoundButton>
+
+          <h1
+            className="font-signpainter tracking-wider leading-none select-none text-3xl md:text-5xl transition-colors duration-300"
+            style={{
+              color: bgColor,
+              writingMode: isDesktop ? 'vertical-rl' : undefined,
+            }}
+          >
+            Music
+          </h1>
+        </div>
+
+        <div className="flex items-center md:flex-col gap-3 md:gap-4">
+          <RoundButton
+            onClick={() => setIsPickerOpen(true)}
+            accent={bgColor}
+            label="Change Background Color"
+            style={railBtnStyle}
+            className="w-11 h-11 md:w-12 md:h-12"
+          >
+            <Color24Regular className="text-xl" />
+          </RoundButton>
+
+          <div className="relative flex items-center">
+            <span
+              aria-hidden="true"
+              className="hidden md:block absolute right-full mr-9 lg:mr-11 font-print text-lg lg:text-xl tracking-wider uppercase text-white/95 drop-shadow select-none pointer-events-none whitespace-nowrap"
+            >
+              PLAYER --&gt;
+            </span>
             <RoundButton
               onClick={onNextSection}
               accent={bgColor}
-              label="Next Section"
+              label="Open Full Music Player"
               style={railBtnStyle}
               className="w-11 h-11 md:w-12 md:h-12 group"
             >
               <ChevronDown24Regular className="text-xl group-hover:translate-y-0.5 transition-transform" />
             </RoundButton>
           </div>
-        </aside>
-      </div>
-
-      {/* Bottom White Transport Bar: Stacked 2-row on Mobile, Single-row on Desktop */}
-      <footer className="w-full bg-white text-[#262626] z-30 shrink-0 border-t border-black/10 flex flex-col md:flex-row md:items-center md:h-24 md:px-10 md:gap-7">
-        {/* Progress Bar Row (Top on Mobile, Right/Main on Desktop) */}
-        <div className="order-1 md:order-2 flex-1 min-w-0 w-full flex items-center gap-3 md:gap-4 px-5 pt-3 pb-2 md:p-0 border-b border-black/10 md:border-b-0">
-          <span className="text-xs sm:text-sm md:text-base font-sans font-medium tabular-nums shrink-0">
-            {formatTime(currentTime)}
-          </span>
-
-          <input
-            type="range"
-            className="metro-audio-slider"
-            min={0}
-            max={effectiveDuration}
-            step={0.1}
-            value={currentTime}
-            onChange={(e) => seek(Number(e.target.value))}
-            style={{ '--fill': `${progressPct}%` }}
-            aria-label="Seek"
-          />
-
-          <span className="text-xs sm:text-sm md:text-base font-sans font-medium text-black/60 tabular-nums shrink-0">
-            / {duration ? formatTime(duration) : currentTrack.duration}
-          </span>
         </div>
+      </aside>
 
-        {/* Transport Controls Row (Bottom on Mobile, Left on Desktop) */}
-        <div className="order-2 md:order-1 w-full md:w-auto flex items-center justify-around md:justify-start md:gap-3 px-4 py-2.5 md:p-0 shrink-0">
-          <button
-            type="button"
-            onClick={toggleShuffle}
-            aria-label="Toggle Shuffle"
-            aria-pressed={isShuffle}
-            className="p-2 rounded-full transition-colors cursor-pointer"
-            style={{ color: isShuffle ? bgColor : '#9ca3af' }}
-          >
-            <ArrowShuffle24Regular className="text-xl" />
-          </button>
-
-          <button
-            type="button"
-            onClick={prevTrack}
-            aria-label="Previous Track"
-            className="p-2 text-[#262626] hover:opacity-70 transition-opacity cursor-pointer"
-          >
-            <Previous24Filled className="text-2xl" />
-          </button>
-
-          <button
-            type="button"
-            onClick={togglePlay}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-[#262626] text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
-          >
-            {isPlaying ? <Pause24Filled className="text-2xl" /> : <Play24Filled className="text-2xl ml-0.5" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={nextTrack}
-            aria-label="Next Track"
-            className="p-2 text-[#262626] hover:opacity-70 transition-opacity cursor-pointer"
-          >
-            <Next24Filled className="text-2xl" />
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleLoop}
-            aria-label="Toggle Loop"
-            aria-pressed={isLoop}
-            className="p-2 rounded-full transition-colors cursor-pointer"
-            style={{ color: isLoop ? bgColor : '#9ca3af' }}
-          >
-            <ArrowRepeatAll24Regular className="text-xl" />
-          </button>
-        </div>
-      </footer>
+      {activeTile && (
+        <ImageViewer
+          tile={activeTile}
+          bgColor={bgColor}
+          onClose={() => setActiveTile(null)}
+        />
+      )}
 
       <ColorPicker
         isOpen={isPickerOpen}
